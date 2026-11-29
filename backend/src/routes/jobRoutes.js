@@ -1,5 +1,10 @@
 import express from 'express';
-import { generateCoverLetter, getMatchedJobs } from '../controllers/jobController.js';
+import {
+  analyzeJobMatch,
+  generateCoverLetter,
+  getMatchedJobs,
+  searchJobs
+} from '../controllers/jobController.js';
 import { protect as authMiddleware } from '../middleware/auth.js';
 import { generateCoverLetter as generateCoverLetterDraft } from '../services/coverLetterGenerator.js';
 import { dispatchEmail } from '../services/gmailDispatcher.js';
@@ -9,8 +14,14 @@ import { User } from '../models/User.js';
 
 const router = express.Router();
 
+// GET /api/jobs/search - Public multi-country job search
+router.get('/search', searchJobs);
+
 // GET /api/jobs/match - Semantic job matching against user's resume
 router.get('/match', authMiddleware, getMatchedJobs);
+
+// POST /api/jobs/analyze-match - Analyze a job against the user's resume
+router.post('/analyze-match', authMiddleware, analyzeJobMatch);
 
 // POST /api/jobs/cover-letter - Generate a tailored cover letter using the user's resume
 router.post('/cover-letter', authMiddleware, generateCoverLetter);

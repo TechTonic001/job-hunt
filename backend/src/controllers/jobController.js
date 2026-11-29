@@ -2,6 +2,86 @@ import Resume from '../models/Resume.js';
 import axios from 'axios';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { evaluateLiveJobMatches } from '../services/aiMatcher.js';
+import { searchMultiCountryJobs } from '../services/jobAggregator.js';
+
+const getUserId = (req) => req.user?.id || req.user?._id || req.user?.uid;
+
+export const searchJobs = async (req, res, next) => {
+  try {
+    const result = await searchMultiCountryJobs({
+      q: req.query.q,
+      country: req.query.country,
+      location: req.query.location,
+      jobType: req.query.jobType,
+      salaryMin: req.query.salaryMin,
+      datePosted: req.query.datePosted,
+      sort: req.query.sort,
+      page: req.query.page,
+      userIp: req.ip,
+      userAgent: req.headers['user-agent']
+    });
+    return res.status(200).json(result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const analyzeJobMatch = async (req, res, next) => {
+  try {
+    const { title, company, description } = req.body || {};
+    if (
+      typeof title !== 'string' || !title.trim() ||
+      typeof company !== 'string' || !company.trim() ||
+      typeof description !== 'string' || !description.trim()
+    ) {
+      return res.status(400).json({ error: 'title, company, and description are required.' });
+    }
+
+    const userId = getUserId(req);
+    if (!userId) return res.status(401).json({ error: 'Authentication required.' });
+
+    const resume = await Resume.findOne({ userId });
+    if (!resume) {
+      return res.status(404).json({ error: 'No resume found. Please create a resume first.' });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new Error('GEMINI_API_KEY is not configured in backend/.env');
+
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const prompt = `Compare this candidate resume to the job and return a strict JSON object with exactly these keys: matchScore (number from 0 to 100), matchingSkills (array of strings), missingSkills (array of strings), and verdict (string). Candidate resume: ${JSON.stringify(resume.toObject())}. Job: ${JSON.stringify({ title: title.trim(), company: company.trim(), description: description.trim() })}.`;
+    const result = await model.generateContent({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json' }
+    });
+    const match = JSON.parse(result.response.text());
+
+    if (
+      !match ||
+      typeof match.matchScore !== 'number' ||
+      !Number.isFinite(match.matchScore) ||
+      match.matchScore < 0 ||
+      match.matchScore > 100 ||
+      !Array.isArray(match.matchingSkills) ||
+      !match.matchingSkills.every((skill) => typeof skill === 'string') ||
+      !Array.isArray(match.missingSkills) ||
+      !match.missingSkills.every((skill) => typeof skill === 'string') ||
+      typeof match.verdict !== 'string'
+    ) {
+      throw new Error('Gemini returned an invalid job match response.');
+    }
+
+    return res.status(200).json({
+      matchScore: match.matchScore,
+      matchingSkills: match.matchingSkills,
+      missingSkills: match.missingSkills,
+      verdict: match.verdict
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
 
 export const generateCoverLetter = async (req, res, next) => {
   try {
