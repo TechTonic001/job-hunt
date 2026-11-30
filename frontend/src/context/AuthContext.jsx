@@ -23,7 +23,7 @@ export const AuthProvider = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-600 font-medium text-lg">
+      <div className="flex min-h-screen items-center justify-center bg-[#09090b] text-gray-300 font-medium text-lg">
         Loading...
       </div>
     );
