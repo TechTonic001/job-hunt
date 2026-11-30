@@ -79,6 +79,16 @@ const getCountryLabel = (country) => (
   COUNTRIES.find((item) => item.code === country)?.label.replace(/^[^\s]+\s/, '') || country
 );
 
+const readSearchForm = (params) => ({
+  q: params.get('q') || '',
+  locationQuery: params.get('location') || '',
+  country: params.get('country') || 'ng',
+  jobType: params.get('jobType') || '',
+  datePosted: params.get('datePosted') || '',
+  salaryMin: params.get('salaryMin') || '',
+  sort: params.get('sort') || 'relevance'
+});
+
 const isValidApplyUrl = (value) => {
   try {
     const url = new URL(value);
@@ -274,19 +284,21 @@ export const JobFeed = () => {
   const { currentUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryString = searchParams.toString();
-  const [q, setQ] = useState(searchParams.get('q') || '');
-  const [locationQuery, setLocationQuery] = useState(searchParams.get('location') || '');
-  const [country, setCountry] = useState(searchParams.get('country') || 'ng');
-  const [jobType, setJobType] = useState(searchParams.get('jobType') || '');
-  const [datePosted, setDatePosted] = useState(searchParams.get('datePosted') || '');
-  const [salaryMin, setSalaryMin] = useState(searchParams.get('salaryMin') || '');
-  const [sort, setSort] = useState(searchParams.get('sort') || 'relevance');
+  const [formValues, setFormValues] = useState(() => ({
+    ...readSearchForm(searchParams),
+    queryString
+  }));
+  if (formValues.queryString !== queryString) {
+    setFormValues({ ...readSearchForm(searchParams), queryString });
+  }
+  const { q, locationQuery, country, jobType, datePosted, salaryMin, sort } = formValues;
   const [jobs, setJobs] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedJobId, setSelectedJobId] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loadedQuery, setLoadedQuery] = useState(null);
+  const loading = loadedQuery !== queryString;
   const [error, setError] = useState('');
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [savedJobIds, setSavedJobIds] = useState(() => new Set());
@@ -302,22 +314,8 @@ export const JobFeed = () => {
   const resultsRef = useRef(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(queryString);
-    setQ(params.get('q') || '');
-    setLocationQuery(params.get('location') || '');
-    setCountry(params.get('country') || 'ng');
-    setJobType(params.get('jobType') || '');
-    setDatePosted(params.get('datePosted') || '');
-    setSalaryMin(params.get('salaryMin') || '');
-    setSort(params.get('sort') || 'relevance');
-    setPage(Math.max(1, Number(params.get('page')) || 1));
-  }, [queryString]);
-
-  useEffect(() => {
     let active = true;
     const params = new URLSearchParams(queryString);
-    setLoading(true);
-    setError('');
 
     axiosClient.get('/api/jobs/search', { params: Object.fromEntries(params.entries()) })
       .then(({ data }) => {
@@ -331,6 +329,8 @@ export const JobFeed = () => {
         setMatchResult(null);
         setActionError('');
         setAuthPrompt('');
+        setError('');
+        setLoadedQuery(queryString);
       })
       .catch((requestError) => {
         if (active) {
@@ -339,10 +339,8 @@ export const JobFeed = () => {
           setTotalCount(0);
           setTotalPages(1);
           setSelectedJobId('');
+          setLoadedQuery(queryString);
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
 
     return () => {
@@ -354,13 +352,13 @@ export const JobFeed = () => {
 
   const updateSearch = useCallback((overrides = {}) => {
     const values = {
-      q,
-      location: locationQuery,
-      country,
-      jobType,
-      datePosted,
-      salaryMin,
-      sort,
+      q: formValues.q,
+      location: formValues.locationQuery,
+      country: formValues.country,
+      jobType: formValues.jobType,
+      datePosted: formValues.datePosted,
+      salaryMin: formValues.salaryMin,
+      sort: formValues.sort,
       page: 1,
       ...overrides
     };
@@ -376,7 +374,7 @@ export const JobFeed = () => {
     if (values.sort && values.sort !== 'relevance') nextParams.set('sort', values.sort);
     nextParams.set('page', String(values.page || 1));
     setSearchParams(nextParams);
-  }, [country, datePosted, jobType, locationQuery, q, salaryMin, setSearchParams, sort]);
+  }, [formValues, setSearchParams]);
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -384,19 +382,12 @@ export const JobFeed = () => {
   };
 
   const handleFilterChange = (field, value) => {
-    const setters = {
-      country: setCountry,
-      jobType: setJobType,
-      datePosted: setDatePosted,
-      salaryMin: setSalaryMin,
-      sort: setSort
-    };
-    setters[field](value);
+    setFormValues((current) => ({ ...current, [field]: value }));
     updateSearch({ [field]: value });
   };
 
   const handleCategory = (category) => {
-    setQ(category);
+    setFormValues((current) => ({ ...current, q: category }));
     updateSearch({ q: category });
   };
 
@@ -536,7 +527,7 @@ export const JobFeed = () => {
             <span className="mb-1.5 block text-xs font-medium text-gray-400">What</span>
             <input
               value={q}
-              onChange={(event) => setQ(event.target.value)}
+              onChange={(event) => setFormValues((current) => ({ ...current, q: event.target.value }))}
               placeholder="Job title, keywords, or company — e.g. Nurse, Accountant, Driver, Engineer"
               className={SEARCH_FIELD_CLASS}
             />
@@ -545,7 +536,7 @@ export const JobFeed = () => {
             <span className="mb-1.5 block text-xs font-medium text-gray-400">Where</span>
             <input
               value={locationQuery}
-              onChange={(event) => setLocationQuery(event.target.value)}
+              onChange={(event) => setFormValues((current) => ({ ...current, locationQuery: event.target.value }))}
               placeholder="City, state, or Remote"
               className={SEARCH_FIELD_CLASS}
             />
@@ -597,7 +588,7 @@ export const JobFeed = () => {
               min="0"
               inputMode="numeric"
               value={salaryMin}
-              onChange={(event) => setSalaryMin(event.target.value)}
+              onChange={(event) => setFormValues((current) => ({ ...current, salaryMin: event.target.value }))}
               onBlur={() => updateSearch()}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
