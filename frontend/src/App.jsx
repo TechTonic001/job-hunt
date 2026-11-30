@@ -1,4 +1,3 @@
-import Landing from './pages/Landing.jsx';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import { AuthProvider } from './context/AuthContext';
@@ -11,27 +10,36 @@ import JobFeed from './pages/JobFeed';
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
-      <Route
-        element={
-          <ProtectedRoute>
-            <DashboardLayout />
-          </ProtectedRoute>
-        }
-      >
+      <Route element={<DashboardLayout />}>
+        <Route path="/" element={<JobFeed />} />
         <Route path="/jobs" element={<JobFeed />} />
-        <Route path="/cv-builder" element={<CVBuilder />} />
+        <Route
+          path="/cv-builder"
+          element={(
+            <ProtectedRoute>
+              <CVBuilder />
+            </ProtectedRoute>
+          )}
+        />
         <Route
           path="/saved-jobs"
-          element={<DashboardPlaceholder title="Saved Jobs" description="Keep track of the opportunities you want to come back to." />}
+          element={(
+            <ProtectedRoute>
+              <DashboardPlaceholder title="Saved Jobs" description="Keep track of the opportunities you want to come back to." />
+            </ProtectedRoute>
+          )}
         />
         <Route
           path="/settings"
-          element={<DashboardPlaceholder title="Settings" description="Manage your account and job-search preferences." />}
+          element={(
+            <ProtectedRoute>
+              <DashboardPlaceholder title="Settings" description="Manage your account and job-search preferences." />
+            </ProtectedRoute>
+          )}
         />
       </Route>
-      <Route path="*" element={<Navigate to="/jobs" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

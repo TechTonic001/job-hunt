@@ -1,26 +1,29 @@
 import { useState } from 'react';
 import { signOut } from 'firebase/auth';
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import { BriefcaseBusiness, FileText, Bookmark, Settings, LogOut, Menu, X } from 'lucide-react';
+import { BriefcaseBusiness, LogOut, Menu, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { auth } from '../services/firebase.js';
 
 const navigation = [
-  { label: 'Job Feed', to: '/jobs', icon: BriefcaseBusiness },
-  { label: 'CV Builder', to: '/cv-builder', icon: FileText },
-  { label: 'Saved Jobs', to: '/saved-jobs', icon: Bookmark },
-  { label: 'Settings', to: '/settings', icon: Settings }
+  { label: 'Find Jobs', to: '/' },
+  { label: 'CV Builder', to: '/cv-builder' },
+  { label: 'Saved Jobs', to: '/saved-jobs' }
 ];
 
 export const DashboardLayout = () => {
   const { currentUser } = useAuth();
+  const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
 
   const handleSignOut = async () => {
+    setSignOutError('');
     try {
       await signOut(auth);
+      navigate('/');
     } catch (error) {
-      console.error('Sign Out Error:', error);
+      setSignOutError(error?.message || 'Unable to sign out. Please try again.');
     }
   };
 
@@ -32,107 +35,121 @@ export const DashboardLayout = () => {
     .map((part) => part[0].toUpperCase())
     .join('');
 
-  const sidebar = (
-    <div className="flex h-full flex-col bg-[#09090b]">
-      <div className="flex h-20 items-center justify-between border-b border-white/10 px-6">
-        <Link to="/jobs" className="flex items-center gap-3 text-lg font-bold tracking-tight text-gray-100">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
-            <BriefcaseBusiness className="h-5 w-5" />
-          </span>
-          ProTech Jobs
-        </Link>
-        <button
-          type="button"
-          onClick={() => setIsMobileMenuOpen(false)}
-          className="rounded-lg p-2 text-gray-400 hover:bg-white/5 hover:text-white md:hidden"
-          aria-label="Close navigation"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
-      <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-6">
-        <p className="mb-3 px-4 text-xs font-semibold uppercase tracking-[0.16em] text-gray-600">Workspace</p>
-        {navigation.map(({ label, to, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            onClick={() => setIsMobileMenuOpen(false)}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'bg-indigo-500/10 text-indigo-300'
-                  : 'text-gray-400 hover:bg-white/5 hover:text-gray-100'
-              }`
-            }
-          >
-            <Icon className="h-4 w-4" />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="border-t border-white/10 p-4">
-        <div className="flex items-center gap-3 rounded-xl bg-white/[0.03] p-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-xs font-semibold text-indigo-200">
-            {initials || 'U'}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-gray-200">{displayName}</p>
-            <p className="truncate text-xs text-gray-500">Job seeker</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-white/5 hover:text-gray-200"
-            aria-label="Sign out"
-            title="Sign out"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  const navLinks = navigation.map(({ label, to }) => (
+    <NavLink
+      key={to}
+      to={to}
+      end={to === '/'}
+      onClick={() => setIsMobileMenuOpen(false)}
+      className={({ isActive }) => (
+        `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+          isActive
+            ? 'bg-indigo-500/10 text-indigo-300'
+            : 'text-gray-400 hover:bg-white/5 hover:text-gray-100'
+        }`
+      )}
+    >
+      {label}
+    </NavLink>
+  ));
 
   return (
     <div className="min-h-screen bg-[#09090b] text-gray-200">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/10 md:block">
-        {sidebar}
-      </aside>
+      <header className="sticky top-0 z-30 h-16 border-b border-white/10 bg-[#09090b]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 text-base font-bold tracking-tight text-gray-100">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
+              <BriefcaseBusiness className="h-5 w-5" />
+            </span>
+            <span>ProTech Jobs</span>
+          </Link>
 
-      <div
-        className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity md:hidden ${
-          isMobileMenuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-        onClick={() => setIsMobileMenuOpen(false)}
-        aria-hidden="true"
-      />
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-white/10 transition-transform md:hidden ${
-          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-        aria-label="Mobile navigation"
-      >
-        {sidebar}
-      </aside>
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+            {navLinks}
+          </nav>
 
-      <div className="min-h-screen md:ml-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center border-b border-white/10 bg-[#09090b]/90 px-4 backdrop-blur-xl md:hidden">
+          <div className="hidden shrink-0 items-center gap-3 md:flex">
+            {currentUser ? (
+              <>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/20 text-xs font-semibold text-indigo-200">
+                  {initials || 'U'}
+                </span>
+                <span className="max-w-40 truncate text-sm text-gray-300">{displayName}</span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+              >
+                Sign In
+              </Link>
+            )}
+          </div>
+
           <button
             type="button"
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="rounded-lg p-2 text-gray-300 hover:bg-white/5"
-            aria-label="Open navigation"
+            onClick={() => setIsMobileMenuOpen((open) => !open)}
+            className="rounded-lg p-2 text-gray-300 hover:bg-white/5 md:hidden"
+            aria-label={isMobileMenuOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={isMobileMenuOpen}
           >
-            <Menu className="h-5 w-5" />
+            {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-          <span className="ml-3 text-sm font-semibold text-gray-100">ProTech Jobs</span>
-        </header>
-        <main className="min-h-[calc(100vh-4rem)] px-4 py-6 sm:px-6 md:min-h-screen md:p-8">
-          <Outlet />
-        </main>
-      </div>
+        </div>
+
+        {isMobileMenuOpen && (
+          <div className="border-b border-white/10 bg-[#09090b] px-4 py-4 shadow-xl md:hidden">
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+              {navLinks}
+            </nav>
+            <div className="mt-4 border-t border-white/10 pt-4">
+              {currentUser ? (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-xs font-semibold text-indigo-200">
+                      {initials || 'U'}
+                    </span>
+                    <span className="truncate text-sm text-gray-300">{displayName}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-gray-300 hover:bg-white/5"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="block rounded-lg bg-indigo-600 px-4 py-2 text-center text-sm font-medium text-white hover:bg-indigo-500"
+                >
+                  Sign In
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main className="min-h-[calc(100vh-4rem)]">
+        {signOutError && (
+          <div role="alert" className="mx-auto mt-4 max-w-5xl px-4 text-sm text-rose-300 sm:px-6">
+            {signOutError}
+          </div>
+        )}
+        <Outlet />
+      </main>
     </div>
   );
 };
