@@ -3,19 +3,20 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const usePrettyLogs = process.env.NODE_ENV === 'development' && process.env.VERCEL !== '1';
+
 export const logger = pino({
   level: process.env.LOG_LEVEL || 'info',
-  transport:
-    process.env.NODE_ENV === 'development'
-      ? {
-          target: 'pino-pretty',
-          options: {
-            colorize: true,
-            translateTime: 'SYS:standard',
-            ignore: 'pid,hostname'
-          }
-        }
-      : undefined
+  ...(usePrettyLogs && {
+    transport: {
+      target: 'pino-pretty',
+      options: {
+        colorize: true,
+        translateTime: 'SYS:standard',
+        ignore: 'pid,hostname'
+      }
+    }
+  })
 });
 
 export default logger;
