@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import CVBuilder from './pages/CVBuilder';
 import JobFeed from './pages/JobFeed';
 
+
 function AppRoutes() {
   return (
     <Routes>
