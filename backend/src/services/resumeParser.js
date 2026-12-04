@@ -1,10 +1,14 @@
 import { createRequire } from 'node:module';
-import { PDFParse } from 'pdf-parse';
+import { DOMMatrix, ImageData, Path2D } from '@napi-rs/canvas';
 import { OEM, createWorker } from 'tesseract.js';
 
 const require = createRequire(import.meta.url);
 const englishOcrData = require('@tesseract.js-data/eng');
 let ocrWorkerPromise;
+
+if (!globalThis.DOMMatrix) globalThis.DOMMatrix = DOMMatrix;
+if (!globalThis.ImageData) globalThis.ImageData = ImageData;
+if (!globalThis.Path2D) globalThis.Path2D = Path2D;
 
 const getOcrWorker = () => {
   if (!ocrWorkerPromise) {
@@ -400,6 +404,7 @@ export const extractResumeText = async (file) => {
     throw error;
   }
 
+  const { PDFParse } = await import('pdf-parse');
   const parser = new PDFParse({ data: file.buffer });
   try {
     const result = await parser.getText();
