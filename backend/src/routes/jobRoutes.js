@@ -5,6 +5,11 @@ import {
   getMatchedJobs,
   searchJobs
 } from '../controllers/jobController.js';
+import {
+  getSavedJobs,
+  removeSavedJob,
+  saveJob
+} from '../controllers/savedJobController.js';
 import { protect as authMiddleware } from '../middleware/auth.js';
 import { generateCoverLetter as generateCoverLetterDraft } from '../services/coverLetterGenerator.js';
 import { dispatchEmail } from '../services/gmailDispatcher.js';
@@ -16,6 +21,11 @@ const router = express.Router();
 
 // GET /api/jobs/search - Public multi-country job search
 router.get('/search', searchJobs);
+
+// Saved jobs are scoped to the authenticated user
+router.get('/saved', authMiddleware, getSavedJobs);
+router.post('/save', authMiddleware, saveJob);
+router.delete('/save/:jobId', authMiddleware, removeSavedJob);
 
 // GET /api/jobs/match - Semantic job matching against user's resume
 router.get('/match', authMiddleware, getMatchedJobs);

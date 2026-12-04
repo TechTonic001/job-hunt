@@ -6,6 +6,7 @@ import DashboardLayout from './layouts/DashboardLayout.jsx';
 import Login from './pages/Login';
 import CVBuilder from './pages/CVBuilder';
 import JobFeed from './pages/JobFeed';
+import SavedJobs from './pages/SavedJobs';
 
 
 function AppRoutes() {
@@ -27,7 +28,7 @@ function AppRoutes() {
           path="/saved-jobs"
           element={(
             <ProtectedRoute>
-              <DashboardPlaceholder title="Saved Jobs" description="Keep track of the opportunities you want to come back to." />
+              <SavedJobs />
             </ProtectedRoute>
           )}
         />

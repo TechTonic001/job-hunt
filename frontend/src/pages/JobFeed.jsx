@@ -315,6 +315,33 @@ export const JobFeed = () => {
 
   useEffect(() => {
     let active = true;
+    if (!currentUser) {
+      return () => {
+        active = false;
+      };
+    }
+
+    axiosClient.get('/api/jobs/saved')
+      .then(({ data }) => {
+        if (active) {
+          setSavedJobIds(new Set(
+            Array.isArray(data) ? data.map((job) => job.id).filter(Boolean) : []
+          ));
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setActionError(getErrorMessage(requestError, 'Could not load your saved jobs.'));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser]);
+
+  useEffect(() => {
+    let active = true;
     const params = new URLSearchParams(queryString);
 
     axiosClient.get('/api/jobs/search', { params: Object.fromEntries(params.entries()) })
@@ -497,7 +524,7 @@ export const JobFeed = () => {
   const detailsProps = {
     job: selectedJob,
     currentUser,
-    isSaved: Boolean(selectedJob && savedJobIds.has(selectedJob.id)),
+    isSaved: Boolean(currentUser && selectedJob && savedJobIds.has(selectedJob.id)),
     isSaving: Boolean(selectedJob && savingJobId === selectedJob.id),
     matchResult,
     isAnalyzing: analyzing,
