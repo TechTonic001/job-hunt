@@ -2,8 +2,11 @@ import axios from 'axios';
 import { auth } from '../services/firebase.js';
 
 // Normalize base URL to prevent duplicate '/api/api' pathing if env contains '/api'
-const rawBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5001';
-const baseURL = rawBaseUrl.replace(/\/api\/?$/, '');
+const defaultBaseUrl = import.meta.env.DEV
+  ? 'http://localhost:5001'
+  : 'https://job-hunt-h6h9.vercel.app';
+const rawBaseUrl = import.meta.env.VITE_API_URL || defaultBaseUrl;
+const baseURL = rawBaseUrl.replace(/\/api\/?$/, '').replace(/\/+$/, '');
 
 const axiosClient = axios.create({
   baseURL,

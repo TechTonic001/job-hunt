@@ -22,6 +22,14 @@ import { shutdownResumeOcrWorker } from './services/resumeParser.js';
 const app = express();
 const PORT = Number(process.env.PORT) || 5001;
 const NODE_ENV = process.env.NODE_ENV || 'development';
+const allowedOrigins = new Set([
+  ...String(process.env.FRONTEND_URL || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  'https://job-hunt-wheat-kappa.vercel.app',
+  ...(NODE_ENV === 'development' ? ['http://localhost:5173'] : [])
+]);
 
 // Security headers with Helmet
 app.use(helmet());
@@ -30,7 +38,12 @@ app.use(helmet());
 // Cross-Origin Resource Sharing
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true
