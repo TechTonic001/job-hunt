@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { HttpsProxyAgent } from 'https-proxy-agent';
 import {
   getJobId,
   inferRemote,
@@ -56,12 +57,18 @@ export const searchCareerjetJobs = async ({
   const apiKey = process.env.CAREERJET_API_KEY;
   if (!apiKey) return { totalCount: 0, jobs: [] };
 
+  const proxyUrl = process.env.CAREERJET_PROXY_URL || process.env.FIXIE_URL;
+  const httpsAgent = proxyUrl ? new HttpsProxyAgent(proxyUrl) : undefined;
+
   const response = await axios.get('https://search.api.careerjet.net/v4/query', {
     timeout: 15000,
     headers: {
       Authorization: `Basic ${Buffer.from(`${apiKey}:`).toString('base64')}`,
-      Accept: 'application/json'
+      Accept: 'application/json',
+      Referer: process.env.APP_URL || 'https://job-hunt-wheat-kappa.vercel.app'
     },
+    httpsAgent,
+    proxy: false,
     params: {
       locale_code: LOCALE_CODES[String(country).toLowerCase()] || 'en_GB',
       keywords: q,
